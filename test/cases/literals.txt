@@ -1,0 +1,30 @@
+# Numbers
+
+Foo >> bar [ ^ { 42. 3.14. 16r1F. 2r1010. 1e10. 2.5e-3. 1.5s2. -7 } ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",DynamicArray("{",Number,".",Number,".",Number,".",Number,".",Number,".",Number,".",Number,".",NegativeNumber(Number),"}")),"]")))
+
+# Strings, characters and symbols
+
+Foo >> bar [ ^ { 'it''s'. $a. $ . $'. #foo. #at:put:. #+. #'hello world' } ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",DynamicArray("{",String,".",Character,".",Character,".",Character,".",Symbol,".",Symbol,".",Symbol,".",Symbol,"}")),"]")))
+
+# Literal arrays
+
+Foo >> bar [ ^ #(1 $a 'b' #c d e: (1 2) #(3) true nil - + #[1 2]) ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",LiteralArray("#(",Number,Character,String,Symbol,Identifier,Keyword,InnerArray("(",Number,Number,")"),LiteralArray("#(",Number,")"),True,Nil,BinaryOp,ByteArray("#[",Number,Number,"]"),")")),"]")))
+
+# Byte array
+
+Foo >> bar [ ^ #[1 2 255] ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",ByteArray("#[",Number,Number,Number,"]")),"]")))
+
+# Comments
+
+"A comment"
+Foo >> bar [ "inside" ^ 1 "after" ]
+
+==> Program(Comment,MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",Comment,ReturnStatement("^",Number),Comment,"]")))

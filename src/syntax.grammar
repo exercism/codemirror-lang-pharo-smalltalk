@@ -1,30 +1,239 @@
-@top Program { expression* }
+// A grammar for Pharo Smalltalk source in Tonel format, the format Exercism's
+// Pharo track stores solutions in. A Tonel file has class definitions such as
+// `Class { #name : #Foo, ... }`, and methods such as `Foo >> bar [ ^ 1 ]`,
+// each with an optional `{ #category : ... }` before it.
 
-@skip { LineComment | whitespace }
+@precedence { negative }
 
-expression {
-  literal
+@top Program { topItem* }
+
+@skip { whitespace | Comment }
+
+topItem {
+  ClassDefinition |
+  Metadata |
+  MethodDefinition |
+  // Some files have a stray period after a method's closing bracket.
+  "."
 }
+
+// `Class`, `Trait` or `Extension`, followed by the STON map that describes it.
+ClassDefinition { DefinitionKind StonMap }
+
+DefinitionKind { GlobalName }
+
+Metadata { StonMap }
+
+// STON is the object notation Tonel uses for class definitions and method
+// metadata. Keys are symbols. The tokenizer reads `#name: #Foo` as the keyword
+// symbol `#name:` followed by the value, so the colon is optional here.
+StonMap { "{" commaSep<StonEntry> "}" }
+
+StonEntry { StonKey ":"? stonValue }
+
+StonKey { Symbol }
+
+StonList { "[" commaSep<stonValue> "]" }
+
+stonValue {
+  Symbol | String | Number | NegativeNumber | StonList | StonMap |
+  Nil | True | False | Identifier | GlobalName
+}
+
+commaSep<item> { (item ("," item)* ","?)? }
+
+MethodDefinition {
+  MethodClass ClassSide? methodSeparator MethodPattern MethodBody
+}
+
+MethodClass { GlobalName }
+
+ClassSide { Identifier }
+
+methodSeparator { @specialize<BinaryOp, ">>"> }
+
+MethodPattern {
+  MethodName |
+  BinarySelectorName ParameterName |
+  (KeywordName ParameterName)+
+}
+
+MethodName { identifier }
+
+BinarySelectorName { binaryOperator }
+
+KeywordName { Keyword }
+
+ParameterName { identifier }
+
+MethodBody { "[" body "]" }
+
+body { (Pragma | Temporaries)* statements }
+
+Pragma {
+  lt (PragmaName | (PragmaKeyword pragmaArgument)+) gt
+}
+
+PragmaName { identifier }
+
+PragmaKeyword { Keyword }
+
+pragmaArgument { literal | VariableName }
+
+Temporaries { "|" TemporaryName* "|" }
+
+TemporaryName { identifier }
+
+// Periods separate statements, and extra periods are allowed anywhere.
+statements { (statement? ".")* statement? }
+
+statement { ReturnStatement | expression }
+
+ReturnStatement { "^" expression }
+
+expression { Assignment | Cascade | messageExpression }
+
+Assignment { VariableName ":=" expression }
+
+// `Transcript show: 'a'; cr; show: 'b'` sends each message after a `;` to the
+// receiver of the last message before the first `;`.
+Cascade { messageExpression (";" cascadeMessage)+ }
+
+cascadeMessage {
+  UnaryMessage+ BinaryMessage* KeywordMessage? |
+  BinaryMessage+ KeywordMessage? |
+  KeywordMessage
+}
+
+messageExpression { binaryExpression | KeywordSend }
+
+KeywordSend { binaryExpression KeywordMessage }
+
+KeywordMessage { (KeywordSelector binaryExpression)+ }
+
+KeywordSelector { Keyword }
+
+binaryExpression { unaryExpression | BinarySend }
+
+BinarySend { binaryExpression BinaryMessage }
+
+BinaryMessage { BinarySelector unaryExpression }
+
+BinarySelector { binaryOperator }
+
+unaryExpression { primary | UnarySend }
+
+UnarySend { unaryExpression UnaryMessage }
+
+UnaryMessage { UnarySelector }
+
+UnarySelector { identifier }
+
+primary {
+  VariableName |
+  Self | Super | ThisContext |
+  literal |
+  Block |
+  DynamicArray |
+  ParenthesizedExpression
+}
+
+ParenthesizedExpression { "(" expression ")" }
+
+VariableName { identifier }
+
+identifier { Identifier | GlobalName }
+
+// `[:x]` is a block with a parameter and no body, and needs no bar.
+Block { "[" (BlockParameters ("|" body)? | body) "]" }
+
+BlockParameters { (":" BlockParameterName)+ }
+
+BlockParameterName { identifier }
+
+DynamicArray { "{" statements "}" }
 
 literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+  Number | NegativeNumber | String | Symbol | Character |
+  Nil | True | False |
+  LiteralArray | ByteArray
 }
 
+NegativeNumber { minus !negative Number }
+
+// Inside `#( )`, bare words are symbols, and `true`, `false` and `nil` keep
+// their meaning.
+LiteralArray { "#(" arrayElement* ")" }
+
+arrayElement {
+  Number | NegativeNumber | String | Symbol | Character |
+  Nil | True | False |
+  Identifier | GlobalName | Keyword |
+  BinaryOp | lt | gt | methodSeparator | "|" | "," | arrayMinus |
+  LiteralArray | ByteArray |
+  InnerArray |
+  InnerByteArray
+}
+
+InnerArray { "(" arrayElement* ")" }
+
+// A `-` in a literal array is the symbol `#-`, unless a number follows it.
+arrayMinus { minus }
+
+InnerByteArray { "[" Number* "]" }
+
+ByteArray { "#[" Number* "]" }
+
+binaryOperator { BinaryOp | minus | lt | gt | methodSeparator | "|" | "," }
+
+minus { @specialize<BinaryOp, "-"> }
+
+lt { @specialize<BinaryOp, "<"> }
+
+gt { @specialize<BinaryOp, ">"> }
+
+Self { @specialize<Identifier, "self"> }
+Super { @specialize<Identifier, "super"> }
+ThisContext { @specialize<Identifier, "thisContext"> }
+Nil { @specialize<Identifier, "nil"> }
+True { @specialize<Identifier, "true"> }
+False { @specialize<Identifier, "false"> }
+
+// An identifier followed by a colon is a keyword, as in `at:`, unless the
+// colon starts `:=`. The tokenizer in `tokens.ts` makes that choice. It also
+// gives capitalised names their own token, because Smalltalk spells classes
+// and other globals with a capital letter.
+@external tokens identifiers from "./tokens" { Identifier, GlobalName, Keyword }
+
 @tokens {
-  whitespace { @whitespace+ }  
+  whitespace { @whitespace+ }
+
+  Comment { '"' ![\"]* '"' }
+
+  String { "'" (!['] | "''")* "'" }
+
   digit { @digit }
 
-  IntegerLiteral { digit+ }
+  Number {
+    digit+ ("r" $[0-9A-Za-z]+)? ("." digit+)? ($[edq] "-"? digit+)? ("s" digit*)?
+  }
 
-  FloatingPointLiteral { digit+ "." digit+ }
+  Character { "$" _ }
 
-  BooleanLiteral { "true" | "false" }
+  identChar { @asciiLetter | @digit | "_" }
 
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  // Tonel writes some category symbols with hyphens, as in `#convert-to-roman`.
+  symbolWord { (@asciiLetter | "_") identChar* ("-" (@asciiLetter | "_") identChar*)* }
 
-  LineComment { "//" ![\n]* }
+  binaryChar { $[+\-*/\\<>=~@%&?!] }
+
+  Symbol {
+    "#"+ (symbolWord (":" (symbolWord ":")*)? | (binaryChar | "," | "|")+ | String)
+  }
+
+  BinaryOp { binaryChar+ }
+
+  "#(" "#[" "(" ")" "[" "]" "{" "}" "." ";" "^" ":=" ":" "|" ","
 }
 
 @detectDelim

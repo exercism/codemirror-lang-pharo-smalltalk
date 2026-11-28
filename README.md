@@ -2,8 +2,11 @@
 
 ![NPM Version](https://img.shields.io/npm/v/@exercism/codemirror-lang-pharo-smalltalk)
 
-This repo contains the grammar for the Pharo Smalltalk language.
-The repo comes with a tiny grammar that shows some basic grammar that you can tweak for your purposes.
+This package gives the CodeMirror 6 editor a Lezer grammar for Pharo Smalltalk, with highlighting, indentation, folding and autocompletion.
+Exercism uses it in the in-browser editor for the Pharo Smalltalk track.
+
+The grammar reads Tonel, the file format Pharo uses for source code in Git and the one Exercism's solutions are in.
+A Tonel file holds a class definition such as `Class { #name : #Clock, ... }`, followed by methods such as `Clock >> hour [ ^ hour ]`.
 
 ⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
 
@@ -19,6 +22,33 @@ The repo comes with a tiny grammar that shows some basic grammar that you can tw
 - Yarn: `yarn add @exercism/codemirror-lang-pharo-smalltalk`
 - Bun: `bun add @exercism/codemirror-lang-pharo-smalltalk`
 
+## Usage
+
+```js
+import { EditorView, basicSetup } from "codemirror";
+import { pharoSmalltalk } from "@exercism/codemirror-lang-pharo-smalltalk";
+
+new EditorView({
+  extensions: [basicSetup, pharoSmalltalk()],
+  parent: document.body,
+});
+```
+
+## What it does
+
+- It reads class definitions (`Class`, `Trait` and `Extension`), method categories such as `{ #category : #accessing }`, and unary, binary and keyword methods on the instance side and the class side.
+- Inside a method it reads temporaries, pragmas such as `<primitive: 60>`, assignments, returns, unary, binary and keyword messages, cascades, blocks, dynamic arrays and every kind of literal, including literal arrays, byte arrays, radix numbers such as `16r1F` and scaled decimals.
+- It highlights comments, strings, characters, symbols, numbers, pseudo-variables such as `self` and `nil`, class names, method and parameter definitions, message selectors, operators and pragmas.
+- It indents a new line inside a method, a block, a class definition or an array, and folds each of them.
+- Its autocompletion offers:
+  - between methods, snippets for a class definition, an extension and a method, and the names of classes.
+  - after a receiver, the selectors of the methods in the file, common selectors such as `printString` and `includes:`, and snippets for messages that take blocks, such as `ifTrue:ifFalse:`, `do:`, `collect:`, `select:`, `inject:into:` and `to:do:`.
+  - where an expression starts, the names in scope: the method's parameters and temporaries, the parameters and temporaries of the blocks around the cursor, the class's instance and class variables, the classes in the file, common classes such as `OrderedCollection`, and the pseudo-variables.
+
+The grammar has no lookahead for keywords, so `src/tokens.ts` reads names.
+It turns `at:` into a keyword, but in `x:=1` the colon belongs to the assignment.
+It also gives capitalised names their own token, because Smalltalk writes classes and other globals with a capital letter.
+
 ## Prerequisites
 
 - [Bun](https://bun.sh/)
@@ -27,29 +57,25 @@ The repo comes with a tiny grammar that shows some basic grammar that you can tw
 
 - [CodeMirror](https://codemirror.net/docs/)
 - [Lezer](https://lezer.codemirror.net/docs/guide/)
-  - [Writing a Grammar](https://lezer.codemirror.net/docs/guide/#writing-a-grammar)
-  - [Examples](https://lezer.codemirror.net/examples/)
-  - [Existing grammar files](https://github.com/search?q=org%3Alezer-parser+path%3A%2F.grammar%24%2F&type=code)
+- [The Tonel format](https://github.com/pharo-vcs/tonel)
 
 ## Structure
-
-The repo's source files are defined in [TypeScript](https://www.typescriptlang.org/).
-
-The repo is structured as follows:
 
 ```text
 .
 ├── src
-│   ├── index.ts (the main plugin)
-│   ├── syntax.grammar (the Lezer grammar)
-│   └── syntax.grammar.d.ts (the grammar typings)
+│   ├── index.ts (the language, its highlighting, indentation and folding)
+│   ├── complete.ts (the autocompletion)
+│   ├── tokens.ts (the tokenizer for names and keywords)
+│   └── syntax.grammar (the Lezer grammar)
 ├── test
-│   ├── cases (test cases)
-│   │   └ *.txt (test case)
-│   └── grammar.test.ts (test file)
+│   ├── cases (grammar test cases)
+│   ├── grammar.test.ts
+│   ├── completion.test.ts
+│   └── editor.test.ts (highlighting, indentation and folding)
 ├── index.html (dev server file)
 ├── rollup.config.js (bundling config)
-├── tsconfig.json (typescript confif)
+├── tsconfig.json (typescript config)
 └── vite.config.js (vite dev server config)
 ```
 
@@ -59,18 +85,15 @@ Run `bun install` to install all dependencies.
 
 ## Developing
 
-To help with development, run `bun run dev`.
-This will start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders the `index.html` file.
-The `#editor` element gets populated with some sample source code of your choosing and then it will get transformed by the grammar defined in `src/syntax.grammar`.
-Any changes to the grammar will auto-refresh the dev server's rendered contents.
+Run `bun run dev` to start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/).
+It renders `index.html`, which shows an editor with some sample code.
+The page reloads whenever the grammar changes.
 
 ## Testing
 
-The `test/cases` directory contains the tests files.
-Run `bun test` to run these tests.
-
-Note: test (case) files should be relatively small and focus on a single aspect of a grammar.
+Run `bun run test`.
+It builds the package and then runs the tests, because the grammar tests need the built tokenizer.
 
 ## Publishing
 
-Run `bun publish` to publish the plugin to NPM.
+Run `bun publish` to publish the package to NPM.

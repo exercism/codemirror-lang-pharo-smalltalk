@@ -1,0 +1,83 @@
+# Class definition with a class comment
+
+"
+This is a sample solution for Exercism students.
+"
+Class {
+	#name : #TwoFer,
+	#superclass : #Object,
+	#category : #'Exercise@TwoFer'
+}
+
+==> Program(Comment,ClassDefinition(DefinitionKind(GlobalName),StonMap("{",StonEntry(StonKey(Symbol),":",Symbol),",",StonEntry(StonKey(Symbol),":",Symbol),",",StonEntry(StonKey(Symbol),":",Symbol),"}")))
+
+# Class definition with variables and traits
+
+Class {
+	#name : #Clock,
+	#superclass : #Object,
+	#traits : 'TComparable',
+	#classTraits : 'TComparable classTrait',
+	#instVars : [
+		'hour',
+		'minute'
+	],
+	#classVars : [ 'Cache' ],
+	#category : #'Exercise@Clock'
+}
+
+==> Program(ClassDefinition(DefinitionKind(GlobalName),StonMap("{",StonEntry(StonKey(Symbol),":",Symbol),",",StonEntry(StonKey(Symbol),":",Symbol),",",StonEntry(StonKey(Symbol),":",String),",",StonEntry(StonKey(Symbol),":",String),",",StonEntry(StonKey(Symbol),":",StonList("[",String,",",String,"]")),",",StonEntry(StonKey(Symbol),":",StonList("[",String,"]")),",",StonEntry(StonKey(Symbol),":",Symbol),"}")))
+
+# Compact STON keys
+
+Class {#name: #Forth, #category: 'Exercise@Forth',
+       #superclass: #Object,
+       #instVars: ['stack', 'words']}
+
+==> Program(ClassDefinition(DefinitionKind(GlobalName),StonMap("{",StonEntry(StonKey(Symbol),Symbol),",",StonEntry(StonKey(Symbol),String),",",StonEntry(StonKey(Symbol),Symbol),",",StonEntry(StonKey(Symbol),StonList("[",String,",",String,"]")),"}")))
+
+# Extension
+
+Extension { #name : #Number }
+
+==> Program(ClassDefinition(DefinitionKind(GlobalName),StonMap("{",StonEntry(StonKey(Symbol),":",Symbol),"}")))
+
+# Unary method with category
+
+{ #category : #example }
+TwoFer >> who [
+	^ 'One for you, one for me.'
+]
+
+==> Program(Metadata(StonMap("{",StonEntry(StonKey(Symbol),":",Symbol),"}")),MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",String),"]")))
+
+# Keyword method
+
+{ #category : #accessing }
+Matrix >> at: row at: column [
+	^ (rows at: row) at: column
+]
+
+==> Program(Metadata(StonMap("{",StonEntry(StonKey(Symbol),":",Symbol),"}")),MethodDefinition(MethodClass(GlobalName),MethodPattern(KeywordName(Keyword),ParameterName(Identifier),KeywordName(Keyword),ParameterName(Identifier)),MethodBody("[",ReturnStatement("^",KeywordSend(ParenthesizedExpression("(",KeywordSend(VariableName(Identifier),KeywordMessage(KeywordSelector(Keyword),VariableName(Identifier))),")"),KeywordMessage(KeywordSelector(Keyword),VariableName(Identifier)))),"]")))
+
+# Binary method
+
+Clock >> + minutes [
+	^ Clock hour: hour minute: minute + minutes
+]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(BinarySelectorName(BinaryOp),ParameterName(Identifier)),MethodBody("[",ReturnStatement("^",KeywordSend(VariableName(GlobalName),KeywordMessage(KeywordSelector(Keyword),VariableName(Identifier),KeywordSelector(Keyword),BinarySend(VariableName(Identifier),BinaryMessage(BinarySelector(BinaryOp),VariableName(Identifier)))))),"]")))
+
+# Class-side method without spaces
+
+Forth class>>initialize [
+  builtins := #(#+ #- #* #/ #drop #dup)]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),ClassSide(Identifier),MethodPattern(MethodName(Identifier)),MethodBody("[",Assignment(VariableName(Identifier),":=",LiteralArray("#(",Symbol,Symbol,Symbol,Symbol,Symbol,Symbol,")")),"]")))
+
+# Hyphenated category symbol
+
+{ #category : #convert-to-roman }
+RomanNumerals >> romanNumber: number [ ^ number ].
+
+==> Program(Metadata(StonMap("{",StonEntry(StonKey(Symbol),":",Symbol),"}")),MethodDefinition(MethodClass(GlobalName),MethodPattern(KeywordName(Keyword),ParameterName(Identifier)),MethodBody("[",ReturnStatement("^",VariableName(Identifier)),"]")),".")

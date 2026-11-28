@@ -1,0 +1,74 @@
+# Temporaries and assignment
+
+Foo >> bar [
+	| sum count |
+	sum := count := 0
+]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",Temporaries("|",TemporaryName(Identifier),TemporaryName(Identifier),"|"),Assignment(VariableName(Identifier),":=",Assignment(VariableName(Identifier),":=",Number)),"]")))
+
+# Assignment without spaces
+
+Foo >> bar [ x:=1 ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",Assignment(VariableName(Identifier),":=",Number),"]")))
+
+# Unary, binary and keyword precedence
+
+Foo >> bar [ ^ a size + 1 max: b abs * 2 ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",KeywordSend(BinarySend(UnarySend(VariableName(Identifier),UnaryMessage(UnarySelector(Identifier))),BinaryMessage(BinarySelector(BinaryOp),Number)),KeywordMessage(KeywordSelector(Keyword),BinarySend(UnarySend(VariableName(Identifier),UnaryMessage(UnarySelector(Identifier))),BinaryMessage(BinarySelector(BinaryOp),Number))))),"]")))
+
+# Cascade
+
+Foo >> bar [ Transcript show: 'a'; cr; show: 'b' , 'c' ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",Cascade(KeywordSend(VariableName(GlobalName),KeywordMessage(KeywordSelector(Keyword),String)),";",UnaryMessage(UnarySelector(Identifier)),";",KeywordMessage(KeywordSelector(Keyword),BinarySend(String,BinaryMessage(BinarySelector(","),String)))),"]")))
+
+# Blocks with parameters and temporaries
+
+Foo >> bar [
+	^ items inject: 0 into: [ :sum :each | | x | x := each squared. sum + x ]
+]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",KeywordSend(VariableName(Identifier),KeywordMessage(KeywordSelector(Keyword),Number,KeywordSelector(Keyword),Block("[",BlockParameters(":",BlockParameterName(Identifier),":",BlockParameterName(Identifier)),"|",Temporaries("|",TemporaryName(Identifier),"|"),Assignment(VariableName(Identifier),":=",UnarySend(VariableName(Identifier),UnaryMessage(UnarySelector(Identifier)))),".",BinarySend(VariableName(Identifier),BinaryMessage(BinarySelector(BinaryOp),VariableName(Identifier))),"]")))),"]")))
+
+# Block with a parameter and no body
+
+Foo >> bar [ ^ [:x] ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",Block("[",BlockParameters(":",BlockParameterName(Identifier)),"]")),"]")))
+
+# Pseudo-variables
+
+Foo >> bar [ ^ self = super or: [ thisContext isNil ] ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",KeywordSend(BinarySend(Self,BinaryMessage(BinarySelector(BinaryOp),Super)),KeywordMessage(KeywordSelector(Keyword),Block("[",UnarySend(ThisContext,UnaryMessage(UnarySelector(Identifier))),"]")))),"]")))
+
+# Pragmas
+
+Foo >> bar [
+	<primitive: 60>
+	<ignoreForCoverage>
+	^ nil
+]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",Pragma(PragmaKeyword(Keyword),Number),Pragma(PragmaName(Identifier)),ReturnStatement("^",Nil),"]")))
+
+# Dynamic array
+
+Foo >> bar [ ^ { 1. 2 + 3. self foo } ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",DynamicArray("{",Number,".",BinarySend(Number,BinaryMessage(BinarySelector(BinaryOp),Number)),".",UnarySend(Self,UnaryMessage(UnarySelector(Identifier))),"}")),"]")))
+
+# Extra periods
+
+Foo >> bar [ . a foo. . b bar. ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",".",UnarySend(VariableName(Identifier),UnaryMessage(UnarySelector(Identifier))),".",".",UnarySend(VariableName(Identifier),UnaryMessage(UnarySelector(Identifier))),".","]")))
+
+# Binary minus and negative numbers
+
+Foo >> bar [ ^ a-1 - -2 ]
+
+==> Program(MethodDefinition(MethodClass(GlobalName),MethodPattern(MethodName(Identifier)),MethodBody("[",ReturnStatement("^",BinarySend(BinarySend(VariableName(Identifier),BinaryMessage(BinarySelector,Number)),BinaryMessage(BinarySelector,NegativeNumber(Number)))),"]")))

@@ -9,28 +9,33 @@
     <div id="editor"></div>
     <script type="module">
             import { EditorView, basicSetup } from "codemirror";
-            import { pharo-smalltalk } from "./src/index.ts";
+            import { pharoSmalltalk } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `"
+I count the words in a phrase.
+"
+Class {
+	#name : #WordCount,
+	#superclass : #Object,
+	#instVars : [
+		'counts'
+	],
+	#category : #'Exercise@WordCount'
+}
 
-      true
-      false
-
-      # Integers
-
-      5
-      1000
-
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+{ #category : #counting }
+WordCount >> countWordsPhrase: aString [
+	| words |
+	counts := Dictionary new.
+	words := (aString asLowercase substrings: ' ,.!') reject: [ :each | each isEmpty ].
+	words do: [ :each | counts at: each put: (counts at: each ifAbsent: [ 0 ]) + 1 ].
+	^ counts
+]
+`
 
             new EditorView({
               doc: doc,
-              extensions: [basicSetup, pharo-smalltalk()],
+              extensions: [basicSetup, pharoSmalltalk()],
               parent: document.querySelector("#editor"),
             });
     </script>
