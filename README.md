@@ -8,7 +8,7 @@ Exercism uses it in the in-browser editor for the Pharo Smalltalk track.
 The grammar reads Tonel, the file format Pharo uses for source code in Git and the one Exercism's solutions are in.
 A Tonel file holds a class definition such as `Class { #name : #Clock, ... }`, followed by methods such as `Clock >> hour [ ^ hour ]`.
 
-⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
+⚠️ To keep the package working on the Exercism website, don't change the versions of these packages:
 
 ```json
 "@codemirror/language": "^6.10.1",
@@ -45,9 +45,9 @@ new EditorView({
   - after a receiver, the selectors of the methods in the file, common selectors such as `printString` and `includes:`, and snippets for messages that take blocks, such as `ifTrue:ifFalse:`, `do:`, `collect:`, `select:`, `inject:into:` and `to:do:`.
   - where an expression starts, the names in scope: the method's parameters and temporaries, the parameters and temporaries of the blocks around the cursor, the class's instance and class variables, the classes in the file, common classes such as `OrderedCollection`, and the pseudo-variables.
 
-The grammar has no lookahead for keywords, so `src/tokens.ts` reads names.
-It turns `at:` into a keyword, but in `x:=1` the colon belongs to the assignment.
-It also gives capitalised names their own token, because Smalltalk writes classes and other globals with a capital letter.
+The grammar can't look ahead to spot keywords, so the tokenizer in `src/tokens.ts` reads each name itself.
+It reads `at:` as a keyword, and in `x:=1` it reads the colon as part of the assignment.
+The tokenizer also gives capitalised names their own token, because Smalltalk writes classes and other globals with a capital letter.
 
 ## Prerequisites
 
